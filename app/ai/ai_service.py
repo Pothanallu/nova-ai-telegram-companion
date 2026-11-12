@@ -1,4 +1,4 @@
-from groq import Groq
+from groq import AsyncGroq
 from dotenv import load_dotenv
 import os
 
@@ -6,9 +6,11 @@ from app.personality.prompt import SYSTEM_PROMPT
 
 load_dotenv()
 
-client = Groq(
+client = AsyncGroq(
     api_key=os.getenv("GROQ_API_KEY")
 )
+
+DEFAULT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 async def generate_reply(
@@ -16,61 +18,42 @@ async def generate_reply(
     memory_context="",
     conversation_context=""
 ):
-
     try:
+        system_content = SYSTEM_PROMPT
 
-        response = client.chat.completions.create(
+        if memory_context and "No saved memories yet." not in memory_context:
+            system_content += (
+                f"\n\n# Background User Context (Use silently; only mention if relevant)\n"
+                f"{memory_context}"
+            )
 
-            model="llama-3.3-70b-versatile",
+        if conversation_context:
+            system_content += (
+                f"\n\n# Recent Chat History (For continuity)\n"
+                f"{conversation_context}"
+            )
 
+        response = await client.chat.completions.create(
+            model=DEFAULT_MODEL,
             messages=[
-
                 {
                     "role": "system",
-                    "content": SYSTEM_PROMPT
+                    "content": system_content
                 },
-
-                {
-                    "role": "system",
-                    "content": f"""
-Known User Information:
-
-{memory_context}
-
-Use this information when answering questions about the user.
-"""
-                },
-
-                {
-                    "role": "system",
-                    "content": f"""
-Recent Conversation:
-
-{conversation_context}
-
-Use this conversation history to maintain continuity and remember recent topics.
-"""
-                },
-
                 {
                     "role": "user",
                     "content": user_message
                 }
-
             ],
-
-            temperature=0.7,
-
-            max_tokens=300
-
+            temperature=0.65,
+            max_tokens=800
         )
 
-        return response.choices[0].message.content
+        reply = response.choices[0].message.content
+        return reply.strip() if reply else "Got it 💜"
 
     except Exception as e:
-
         print("Groq Error:", e)
-
         return (
             "⚠️ Nova is having a little trouble right now.\n\n"
             "Please try again in a few moments 💜"

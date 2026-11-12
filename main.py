@@ -5,9 +5,7 @@ from telegram.ext import (
     CallbackQueryHandler,
     filters
 )
-
 from telegram import BotCommand
-
 from dotenv import load_dotenv
 import os
 
@@ -15,30 +13,28 @@ from app.bot.handlers import (
     start,
     handle_message
 )
-
 from app.bot.privacy_handlers import (
     privacy,
     my_data,
     forget_me,
     button_handler
 )
-
 from app.bot.profile_handlers import (
     profile
 )
-
 from app.bot.report_handlers import (
     report
 )
-
 from app.bot.memory_handlers import (
     memory,
     memory_on,
     memory_off
 )
-
 from app.database.db import init_db
-from app.utils.logger import logger
+from app.utils.logger import (
+    logger,
+    error_logger
+)
 
 load_dotenv()
 
@@ -50,49 +46,39 @@ BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 # ==========================
 
 async def set_commands(application):
-
     commands = [
-
         BotCommand(
             "start",
             "Start Nova"
         ),
-
         BotCommand(
             "profile",
             "View your Nova profile"
         ),
-
         BotCommand(
             "memory",
             "View memory status"
         ),
-
         BotCommand(
             "memoryon",
             "Enable memory"
         ),
-
         BotCommand(
             "memoryoff",
             "Disable memory"
         ),
-
         BotCommand(
             "mydata",
             "View stored memories"
         ),
-
         BotCommand(
             "privacy",
             "View privacy policy"
         ),
-
         BotCommand(
             "forgetme",
             "Delete all stored data"
         ),
-
         BotCommand(
             "report",
             "Report a bug or send feedback"
@@ -109,9 +95,19 @@ async def set_commands(application):
 # ==========================
 
 async def post_init(application):
-
     await set_commands(
         application
+    )
+
+
+# ==========================
+# Global Error Handler
+# ==========================
+
+async def global_error_handler(update, context):
+    error_logger.error(
+        f"Unhandled Update Error: {context.error}",
+        exc_info=context.error
     )
 
 
@@ -120,6 +116,8 @@ async def post_init(application):
 # ==========================
 
 def main():
+    if not BOT_TOKEN:
+        raise ValueError("TELEGRAM_BOT_TOKEN is missing from environment variables.")
 
     # Initialize Database
     init_db()
@@ -225,6 +223,14 @@ def main():
         )
     )
 
+    # ==========================
+    # Error Handler
+    # ==========================
+
+    app.add_error_handler(
+        global_error_handler
+    )
+
     logger.info(
         "Nova AI Started Successfully"
     )
@@ -233,7 +239,9 @@ def main():
         "Nova AI is running..."
     )
 
-    app.run_polling()
+    app.run_polling(
+        drop_pending_updates=True
+    )
 
 
 if __name__ == "__main__":

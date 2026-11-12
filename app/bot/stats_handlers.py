@@ -1,7 +1,7 @@
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from app.database.memory import get_user_memories
+from app.database.memories import get_user_memories
 from app.database.chat_history import get_recent_messages
 
 async def stats(update: Update, context: ContextTypes.DEFAULT_TYPE):
